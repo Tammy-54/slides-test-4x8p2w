@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>【測試版】合而為一</title>
+<meta name="claude:search" content="合而為一主日講道簡報的網頁播放版。左右滑動、按按鈕或用方向鍵翻頁，可以全螢幕播放。色鉛筆插圖、米色底、藍色文字。Sermon slides, slideshow viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f8f1e4,#0f2235);--ink:light-dark(#1f4e79,#e6eef7);--line:light-dark(#1f4e7940,#e6eef740)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif}
+main{--h:100vh;--bar:60px;height:var(--h);display:flex;flex-direction:column;justify-content:center;align-items:center;background:var(--bg)}
+@supports(height:100dvh){main{--h:100dvh}}
+#deck{flex:none;width:min(100vw,calc((var(--h) - var(--bar))*16/9));aspect-ratio:16/9;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;outline-offset:-3px}
+#deck::-webkit-scrollbar{display:none}
+#deck img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:start;scroll-snap-stop:always}
+nav{display:flex;justify-content:center;align-items:center;gap:10px;padding:8px 12px}
+button{min-height:44px;padding:0 clamp(10px,3vw,16px);white-space:nowrap;flex:none;font:inherit;font-weight:700;color:var(--ink);background:none;border:1.5px solid var(--line);border-radius:8px;cursor:pointer}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid #2e75b6}
+#pos{min-width:74px;text-align:center;font-variant-numeric:tabular-nums}
+#test{position:absolute;top:10px;right:10px;z-index:2;margin:0;padding:4px 12px;border-radius:8px;background:#c62828;color:#fff;font-size:15px;font-weight:700;pointer-events:none}main{position:relative}main:fullscreen{--bar:0px}main:fullscreen nav{display:none}
+</style>
+</head>
+<body>
+<main id="stage">
+  <p id="test">測試版，非正式簡報</p>
+  <div id="deck" tabindex="0" role="region" aria-label="簡報投影片"></div>
+  <nav aria-label="翻頁">
+    <button id="prev">上一頁</button>
+    <span id="pos" aria-live="polite">1 / 59</span>
+    <button id="next">下一頁</button>
+    <button id="full">全螢幕</button>
+  </nav>
+</main>
+<script>
+const TEXTS = [
+    "合而為一 2024/3/3 主日崇拜經文：約翰福音 17:21-23",
+    "讀經 使他們都合而為一。正如你父在我裡面，我在你裡面，使他們也在我們裡面，叫世人可以信你差了我來。 約翰福音 17:21",
+    "讀經 你所賜給我的榮耀，我已賜給他們，使他們合而為一，像我們合而為一。 約翰福音 17:22",
+    "讀經 我在他們裡面，你在我裡面，使他們完完全全的合而為一，叫世人知道你差了我來，也知道你愛他們如同愛我一樣。 約翰福音 17:23",
+    "",
+    "約翰福音與符類福音 ① 獨特內容 約翰福音 約 90%為獨有內容 符類福音 多處內容彼此對應",
+    "約翰福音與符類福音 ② 事奉年數 約翰福音 3 年（3次逾越節） 符類福音 約 1 年",
+    "約翰福音與符類福音 ③ 強調重點 約翰福音 子與父的關係 符類福音 天國的教導",
+    "約翰福音與符類福音 ④ 事奉地點 約翰福音 耶路撒冷及周圍 符類福音 加利利",
+    "背景 福音書皆為選擇性記載，各自表達作者要傳達的重點。",
+    "合一是神的屬性 不是 不是 不是 是 是 是 聖父 聖子 聖靈 神 三位一體的神三而一一而三",
+    "合一的樣式：夫妻關係 因此，人要離開父母，與妻子連合，二人成為一體。 創世記 2:24",
+    "合一的樣式：教會關係 從今以後，我不在世上，他們卻在世上；我往你那裡去。聖父啊，求你因你所賜給我的名保守他們，叫他們合而為一像我們一樣。 約翰福音 17:11",
+    "大祭司基督的禱告 16 章 聖靈的引導、主賜的平安 17 章 為門徒的合一禱告 18 章 耶穌被捉拿、走上十字架",
+    "我們有這樣的大祭司 我們既然有一位已經升入高天尊榮的大祭司，就是神的兒子耶穌，便當持定所承認的道。 希伯來書 4:14",
+    "我們有這樣的大祭司 我們所講的事，其中第一要緊的，就是我們有這樣的大祭司，已經坐在天上至大者寶座的右邊， 希伯來書 8:1",
+    "教會的現況 耶穌盼望門徒合一，但兩千年來，教會卻分裂再分裂。 引自 江天明 牧師〈合而為一的心〉",
+    "基督教的分裂（一） 基督教 羅馬公教（天主教） 希臘正教（東正教） 西元1054年・第一次分裂",
+    "基督教的分裂（二） 羅馬公教 舊教（天主教） 新教（基督教） 路德教派 喀爾文教派 英格蘭國教派 1517年・第二次分裂",
+    "教會為何不能合一？ ① 人內在的罪性 「寧為雞首，不為牛後」紛爭源於私慾；以謙虛、溫柔、忍耐對付私慾。 引自 江天明 牧師〈合而為一的心〉",
+    "教會為何不能合一？ ② 對信仰的偏好 教義如食物，教會多有偏食者：靈恩派、福音派、興盛派…… 引自 江天明 牧師〈合而為一的心〉",
+    "教會為何不能合一？ ③ 各有各的指望 共同的指望是耶穌，但不對的服事動機帶來紛爭。 引自 江天明 牧師〈合而為一的心〉",
+    "教會為何不能合一？ ④ 聚會儀式不同 「超乎眾人之上，貫乎眾人之中，也住在眾人之內」卻因儀式產生隔閡，甚至如重洗派遭逼迫。 引自 江天明 牧師〈合而為一的心〉",
+    "第一部分 合一在神的生命 約翰福音 17:21",
+    "合一在神的生命 使他們都合而為一。正如你父在我裏面，我在你裏面，使他們也在我們裏面。叫世人可以信你差了我來。 約翰福音 17:21",
+    "一、合一在神的生命 真實的合一，在於三一神生命裡的彼此融合。",
+    "1 成為謙卑的人 神阻擋驕傲的人，賜恩給謙卑的人。 雅各書 4:6；彼得前書 5:5",
+    "1 成為謙卑的人 凡事不可結黨，不可貪圖虛浮的榮耀；只要存心謙卑，各人看別人比自己強。 腓立比書 2:3",
+    "2 藏在耶穌裡面 你們要常在我裡面，我也常在你們裡面。枝子若不常在葡萄樹上，自己就不能結果子；你們若不常在我裡面，也是這樣。 約翰福音 15:4",
+    "2 藏在耶穌裡面 我是葡萄樹，你們是枝子。常在我裡面的，我也常在他裡面，這人就多結果子；因為離了我，你們就不能做甚麼。 約翰福音 15:5",
+    "3 竭力保守合一的心 我為主被囚的勸你們：既然蒙召，行事為人就當與蒙召的恩相稱。 以弗所書 4:1",
+    "3 竭力保守合一的心 凡事謙虛、溫柔、忍耐，用愛心互相寬容，用和平彼此聯絡，竭力保守聖靈所賜合而為一的心。 以弗所書 4:2-3",
+    "第二部分 合一在神的榮耀 約翰福音 17:22",
+    "合一在神的榮耀 你所賜給我的榮耀，我已賜給他們，使他們合而為一，像我們合而為一。 約翰福音 17:22",
+    "二、合一在神的榮耀 神兒女的合一，是彰顯神榮耀的關鍵。",
+    "1 為榮耀神而行 因為世人都犯了罪，虧缺了神的榮耀。 羅馬書 3:23",
+    "1 為榮耀神而行 所以，你們或吃或喝，無論作什麼，都要為榮耀神而行。 哥林多前書 10:31",
+    "2 有受苦的心志 既是兒女，便是後嗣，就是神的後嗣，和基督同作後嗣。如果我們和祂一同受苦，也必和祂一同得榮耀。 羅馬書 8:17",
+    "3 看重極重無比永遠的榮耀 我們這至暫至輕的苦楚，要為我們成就極重無比、永遠的榮耀。 哥林多後書 4:17",
+    "3 看重極重無比永遠的榮耀 原來我們不是顧念所見的，乃是顧念所不見的；因為所見的是暫時的，所不見的是永遠的。 哥林多後書 4:18",
+    "神必帶文化堂進入豐盛與榮耀",
+    "願神在教會中得著榮耀 但願他在教會中，並在基督耶穌裡，得著榮耀，直到世世代代，永永遠遠。阿們！ 以弗所書 3:21",
+    "第三部分 合一在神的愛裡 約翰福音 17:23",
+    "合一在神的愛裡 我在他們裡面，你在我裡面，使他們完完全全的合而為一，叫世人知道你差了我來，也知道你愛他們如同愛我一樣。 約翰福音 17:23",
+    "三、合一在神的愛裡 神的愛是合一的原動力；真實的合一必顯出神的愛。",
+    "1 領受主無條件的愛 惟有基督在我們還作罪人的時候為我們死，神的愛就在此向我們顯明了。 羅馬書 5:8",
+    "2 主愛對方，我們也愛對方 我賜給你們一條新命令，乃是叫你們彼此相愛；我怎樣愛你們，你們也要怎樣相愛。 約翰福音 13:34",
+    "3 在主裡彼此饒恕 並要以恩慈相待，存憐憫的心，彼此饒恕，正如神在基督裡饒恕了你們一樣。 以弗所書 4:32",
+    "合一的三個根源 生命：如父與子合一 榮耀：神的榮耀使我們合一 愛：神的愛使我們合一",
+    "教會怎麼合一？ 聖經沒有要求我們在體制或組織上合一。 引自 陳終道〈教會怎麼合一？〉",
+    "合一的根基 一、合一是聖靈的工作 「竭力保守聖靈所賜合而為一的心」 以弗所書 4:3 引自 陳終道〈教會怎麼合一？〉",
+    "合一的根基 二、合一使神得著榮耀 父在子裡彰顯豐滿的榮耀，教會才有真實的合一；神就在教會中得著榮耀。 以弗所書 3:21 引自 陳終道〈教會怎麼合一？〉",
+    "合一的根基 三、惟有基督的一，才是教會的一 「使…一切所有的，都在基督裏同歸於一」 以弗所書 1:10 引自 陳終道〈教會怎麼合一？〉",
+    "教會怎麼合一？ 不是在人的關係裡合一。 引自 陳終道〈教會怎麼合一？〉",
+    "在基督裡合一 教會合一 教會復興 你 他 我 基督裡",
+    "反思與回應 一、分門別類 與三一神的生命背道而馳，表明我們沒有活在神聖的生命裡。",
+    "反思與回應 二、宗派分裂 在神面前，虧缺祂的榮耀；在世人面前，也難使人信服。",
+    "反思與回應 三、活在生命的合一裡 惟有按著主的心意活出合一，才能折服世人，使他們相信。",
+    "叫世人可以信你差了我來 約翰福音 17:21"
+];
+const IMAGES = ['01.jpg', '02.jpg', '03.jpg', '04.jpg', '05.jpg', '06.jpg', '07.jpg', '08.jpg', '09.jpg', '10.jpg', '11.jpg', '12.jpg', '13.jpg', '14.jpg', '15.jpg', '16.jpg', '17.jpg', '18.jpg', '19.jpg', '20.jpg', '21.jpg', '22.jpg', '23.jpg', '24.jpg', '25.jpg', '26.jpg', '27.jpg', '28.jpg', '29.jpg', '30.jpg', '31.jpg', '32.jpg', '33.jpg', '34.jpg', '35.jpg', '36.jpg', '37.jpg', '38.jpg', '39.jpg', '40.jpg', '41.jpg', '42.jpg', '43.jpg', '44.jpg', '45.jpg', '46.jpg', '47.jpg', '48.jpg', '49.jpg', '50.jpg', '51.jpg', '52.jpg', '53.jpg', '54.jpg', '55.jpg', '56.jpg', '57.jpg', '58.jpg', '59.jpg'];
+</script>
+<script>
+{
+  const total = 59, $ = id => document.getElementById(id);
+  const deck = $('deck'), stage = $('stage');
+  let cur = 0;
+  for (let i = 0; i < total; i++) {
+    const im = new Image();
+    im.alt = '第 ' + (i + 1) + ' 頁：' + TEXTS[i];
+    
+    deck.append(im);
+  }
+  const slides = [...deck.children];
+  const show = () => {
+    $('pos').textContent = (cur + 1) + ' / ' + total;
+    $('prev').disabled = cur === 0;
+    $('next').disabled = cur === total - 1;
+    // Load the current slide and its neighbours only
+    for (let i = Math.max(0, cur - 2); i <= Math.min(total - 1, cur + 4); i++)
+      if (!slides[i].src) slides[i].src = IMAGES[i];
+  };
+  const go = n => {
+    cur = Math.max(0, Math.min(total - 1, n));
+    show();
+    deck.scrollTo({ left: cur * deck.clientWidth, behavior: 'instant' });
+  };
+  deck.addEventListener('scroll', () => {
+    const n = Math.round(deck.scrollLeft / deck.clientWidth);
+    if (n !== cur) { cur = n; show(); }
+  }, { passive: true });
+  let width = deck.clientWidth;
+  const ro = new ResizeObserver(() => {
+    if (deck.clientWidth !== width) { width = deck.clientWidth; go(cur); }
+  });
+  ro.observe(deck);
+  $('prev').onclick = () => go(cur - 1);
+  $('next').onclick = () => go(cur + 1);
+  if (!stage.requestFullscreen) $('full').hidden = true;
+  $('full').onclick = () => stage.requestFullscreen().then(() => deck.focus()).catch(() => { $('full').hidden = true; });
+  addEventListener('keydown', e => {
+    if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+    const to = { ArrowDown: cur + 1, ArrowUp: cur - 1, ArrowRight: cur + 1, PageDown: cur + 1, ' ': cur + 1, ArrowLeft: cur - 1, PageUp: cur - 1, Home: 0, End: total - 1 }[e.key];
+    if (to !== undefined) { e.preventDefault(); go(to); }
+  });
+  show();
+}
+</script>
+</body>
+</html>
